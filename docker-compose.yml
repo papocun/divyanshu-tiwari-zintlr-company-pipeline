@@ -1,0 +1,44 @@
+# Local assignment setup, not a production deployment.
+services:
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  airflow:
+    build: .
+    image: company-data-pipeline
+    command: standalone
+    # TODO: set a fixed UI login; standalone generates a random password by default.
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      PYTHONPATH: /opt/airflow/src
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: ${MONGO_DB:-company_data}
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+    depends_on:
+      - mongo
+
+  api:
+    build: .
+    image: company-data-pipeline
+    command: ["python", "-m", "uvicorn", "company_pipeline.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      PYTHONPATH: /opt/airflow/src
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: ${MONGO_DB:-company_data}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./src:/opt/airflow/src
+    depends_on:
+      - mongo
+
+volumes:
+  mongo_data:

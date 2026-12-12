@@ -1,0 +1,11 @@
+# Airflow itself comes from the Docker base image.
+# Pins match Airflow's official constraints for 3.4.1 / Python 3.13.
+requests==2.34.2
+beautifulsoup4==4.15.0
+pymongo==4.20.2
+fastapi==0.165.2
+uvicorn==0.55.0
+
+# Tests (httpx is needed by FastAPI's TestClient)
+pytest
+httpx==0.28.1
