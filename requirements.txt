@@ -8,4 +8,5 @@ uvicorn==0.55.0
 
 # Tests (httpx is needed by FastAPI's TestClient)
 pytest
+mongomock==4.3.0
 httpx==0.28.1
