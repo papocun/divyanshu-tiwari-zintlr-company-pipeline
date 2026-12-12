@@ -1,0 +1,48 @@
+# Local assignment setup, not a production deployment.
+services:
+  mongo:
+    image: mongo:8.0
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  airflow:
+    build: .
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      PYTHONPATH: /opt/airflow/src
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: ${MONGO_DB:-company_data}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./src:/opt/airflow/src
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  api:
+    build: .
+    command: ["python", "-m", "uvicorn", "company_pipeline.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    environment:
+      PYTHONPATH: /opt/airflow/src
+      MONGO_URI: mongodb://mongo:27017
+      MONGO_DB: ${MONGO_DB:-company_data}
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./src:/opt/airflow/src
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
